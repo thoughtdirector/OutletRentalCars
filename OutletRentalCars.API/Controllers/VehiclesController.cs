@@ -31,7 +31,7 @@ public class VehiclesController(
             request.PickupDate,
             request.ReturnDate);
         List<VehicleDto> vehicles = await _mediator.Send(query, cancellationToken);
-        
+
         if (vehicles.Count == 0)
         {
             _logger.LogWarning("No vehicles found for the specified criteria");

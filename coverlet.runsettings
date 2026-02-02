@@ -5,7 +5,9 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>json,cobertura</Format>
-          <Exclude>[*.Tests]*</Exclude>
+          <Exclude>[*Tests*]*,[OutletRentalCars.Framework]*,[*]OutletRentalCars.Framework.*</Exclude>
+          <ExcludeByFile>**/Migrations/**,**/obj/**</ExcludeByFile>
+          <ExcludeByAttribute>Obsolete,GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
         </Configuration>
       </DataCollector>
     </DataCollectors>

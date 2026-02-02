@@ -35,9 +35,9 @@ public class ReservationsController(
             request.CustomerName,
             request.CustomerEmail);
         ReservationDto reservation = await _mediator.Send(command, cancellationToken);
-        
+
         _logger.LogInformation("Reservation {ReservationId} created successfully", reservation.Id);
-        
+
         return CreatedAtAction(
             nameof(GetReservation),
             new { id = reservation.Id },
