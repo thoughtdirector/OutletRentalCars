@@ -1,4 +1,5 @@
 using OutletRentalCars.Application.DTOs;
+using OutletRentalCars.Domain.Entities;
 using OutletRentalCars.Domain.Interfaces;
 using OutletRentalCars.Framework.CQRS;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ public class GetReservationQueryHandler(
         GetReservationQuery query,
         CancellationToken cancellationToken)
     {
-        var reservation = await _reservationRepository.GetByIdAsync(
+        Reservation? reservation = await _reservationRepository.GetByIdAsync(
             query.ReservationId,
             cancellationToken);
         
@@ -26,13 +27,14 @@ public class GetReservationQueryHandler(
             _logger.LogWarning("Reservation {ReservationId} not found", query.ReservationId);
             throw new KeyNotFoundException($"Reservation {query.ReservationId} not found");
         }
-        var vehicle = await _vehicleRepository.GetByIdAsync(
+        
+        Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(
             reservation.VehicleId,
             cancellationToken);
-        var pickupLocation = await _locationRepository.GetByIdAsync(
+        Location? pickupLocation = await _locationRepository.GetByIdAsync(
             reservation.PickupLocationId,
             cancellationToken);
-        var returnLocation = await _locationRepository.GetByIdAsync(
+        Location? returnLocation = await _locationRepository.GetByIdAsync(
             reservation.ReturnLocationId,
             cancellationToken);
         return new ReservationDto

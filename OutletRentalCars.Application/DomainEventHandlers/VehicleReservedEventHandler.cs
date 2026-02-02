@@ -2,13 +2,10 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using OutletRentalCars.Domain.Events;
 namespace OutletRentalCars.Application.DomainEventHandlers;
-public class VehicleReservedEventHandler : INotificationHandler<VehicleReservedEvent>
+public class VehicleReservedEventHandler(
+    ILogger<VehicleReservedEventHandler> logger) : INotificationHandler<VehicleReservedEvent>
 {
-    private readonly ILogger<VehicleReservedEventHandler> _logger;
-    public VehicleReservedEventHandler(ILogger<VehicleReservedEventHandler> logger)
-    {
-        _logger = logger;
-    }
+    private readonly ILogger<VehicleReservedEventHandler> _logger = logger;
     public Task Handle(VehicleReservedEvent notification, CancellationToken cancellationToken)
     {
         _logger.LogInformation(

@@ -1,4 +1,5 @@
 using OutletRentalCars.Application.DTOs;
+using OutletRentalCars.Domain.Entities;
 using OutletRentalCars.Domain.Enums;
 using OutletRentalCars.Domain.Interfaces;
 using OutletRentalCars.Domain.ValueObjects;
@@ -21,27 +22,20 @@ public class SearchVehiclesQueryHandler(
         SearchVehiclesQuery query,
         CancellationToken cancellationToken)
     {
-        var pickupLocation = await _locationRepository.GetByIdAsync(query.PickupLocationId, cancellationToken);
+        Location? pickupLocation = await _locationRepository.GetByIdAsync(query.PickupLocationId, cancellationToken);
         if (pickupLocation is null)
         {
             _logger.LogWarning("Pickup location {LocationId} not found", query.PickupLocationId);
             throw new KeyNotFoundException($"Pickup location {query.PickupLocationId} not found");
         }
 
-        var dateRange = new DateRange(query.PickupDate, query.ReturnDate);
-        var vehicles = await _vehicleRepository.GetAvailableVehiclesAsync(
+        DateRange dateRange = new(query.PickupDate, query.ReturnDate);
+        IEnumerable<Vehicle> vehicles = await _vehicleRepository.GetAvailableVehiclesAsync(
             query.PickupLocationId,
             pickupLocation.MarketId,
             cancellationToken);
 
-        var vehiclesList = vehicles.ToList();
-        if (vehiclesList.Count == 0)
-        {
-            _logger.LogInformation("No vehicles found at location {LocationId}", query.PickupLocationId);
-            return [];
-        }
-
-        var availableVehicles = vehiclesList
+        List<Vehicle> availableVehicles = vehicles
             .Where(v => v.Status == VehicleStatus.Available)
             .ToList();
 
@@ -51,15 +45,14 @@ public class SearchVehiclesQueryHandler(
             return [];
         }
 
-        var vehicleIds = availableVehicles.Select(v => v.Id).ToList();
-        var activeReservations = await _reservationRepository.GetConflictingReservationsAsync(
+        List<Guid> vehicleIds = availableVehicles.Select(v => v.Id).ToList();
+        IEnumerable<Reservation> activeReservations = await _reservationRepository.GetConflictingReservationsAsync(
             vehicleIds,
             dateRange,
             cancellationToken);
 
-        var activeReservationsList = activeReservations.ToList();
-        var availableWithoutConflicts = availableVehicles
-            .Where(v => v.IsAvailableForDateRange(dateRange, activeReservationsList))
+        List<Vehicle> availableWithoutConflicts = availableVehicles
+            .Where(v => v.IsAvailableForDateRange(dateRange, activeReservations.ToList()))
             .ToList();
 
         if (availableWithoutConflicts.Count == 0)
@@ -71,21 +64,22 @@ public class SearchVehiclesQueryHandler(
             return [];
         }
 
-        var vehicleTypeIds = availableWithoutConflicts
+        List<Guid> vehicleTypeIds = availableWithoutConflicts
             .Select(v => v.VehicleTypeId)
             .Distinct()
             .ToList();
 
-        var vehicleTypes = new Dictionary<Guid, Domain.Entities.VehicleType>();
-        foreach (var typeId in vehicleTypeIds)
+        Dictionary<Guid, Domain.Entities.VehicleType> vehicleTypes = new();
+        foreach (Guid typeId in vehicleTypeIds)
         {
-            var type = await _vehicleTypeRepository.GetByIdAsync(typeId, cancellationToken);
+            Domain.Entities.VehicleType? type = await _vehicleTypeRepository.GetByIdAsync(typeId, cancellationToken);
             if (type is not null)
                 vehicleTypes[typeId] = type;
         }
-        var result = availableWithoutConflicts.Select(v =>
+        
+        return availableWithoutConflicts.Select(v =>
         {
-            var vehicleType = vehicleTypes.GetValueOrDefault(v.VehicleTypeId);
+            Domain.Entities.VehicleType? vehicleType = vehicleTypes.GetValueOrDefault(v.VehicleTypeId);
             return new VehicleDto
             {
                 Id = v.Id,
@@ -101,6 +95,5 @@ public class SearchVehiclesQueryHandler(
                 Status = v.Status.ToString()
             };
         }).ToList();
-        return result;
     }
 }

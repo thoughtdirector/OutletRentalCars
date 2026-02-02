@@ -52,7 +52,7 @@ public class Vehicle
     {
         if (Status != VehicleStatus.Available)
             return false;
-        var hasConflict = existingReservations.Any(r =>
+        bool hasConflict = existingReservations.Any(r =>
             r.VehicleId == Id &&
             r.Status != ReservationStatus.Cancelled &&
             r.DateRange.OverlapsWith(dateRange));
