@@ -25,12 +25,12 @@ public class VehiclesController(
             request.PickupDate,
             request.ReturnDate);
 
-        var query = new SearchVehiclesQuery(
+        SearchVehiclesQuery query = new(
             request.PickupLocationId,
             request.ReturnLocationId,
             request.PickupDate,
             request.ReturnDate);
-        var vehicles = await _mediator.Send(query, cancellationToken);
+        List<VehicleDto> vehicles = await _mediator.Send(query, cancellationToken);
         
         if (vehicles.Count == 0)
         {

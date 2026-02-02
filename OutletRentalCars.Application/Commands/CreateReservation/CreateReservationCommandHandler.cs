@@ -27,21 +27,21 @@ public class CreateReservationCommandHandler(
             "Processing reservation creation for vehicle {VehicleId}",
             command.VehicleId);
 
-        var vehicle = await _vehicleRepository.GetByIdAsync(command.VehicleId, cancellationToken);
+        Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(command.VehicleId, cancellationToken);
         if (vehicle is null)
         {
             _logger.LogWarning("Vehicle {VehicleId} not found", command.VehicleId);
             throw new KeyNotFoundException($"Vehicle {command.VehicleId} not found");
         }
 
-        var pickupLocation = await _locationRepository.GetByIdAsync(command.PickupLocationId, cancellationToken);
+        Location? pickupLocation = await _locationRepository.GetByIdAsync(command.PickupLocationId, cancellationToken);
         if (pickupLocation is null)
         {
             _logger.LogWarning("Pickup location {LocationId} not found", command.PickupLocationId);
             throw new KeyNotFoundException($"Pickup location {command.PickupLocationId} not found");
         }
 
-        var returnLocation = await _locationRepository.GetByIdAsync(command.ReturnLocationId, cancellationToken);
+        Location? returnLocation = await _locationRepository.GetByIdAsync(command.ReturnLocationId, cancellationToken);
         if (returnLocation is null)
         {
             _logger.LogWarning("Return location {LocationId} not found", command.ReturnLocationId);
@@ -57,13 +57,12 @@ public class CreateReservationCommandHandler(
             throw new InvalidOperationException($"Vehicle is not enabled for market {pickupLocation.MarketId}");
         }
 
-        var dateRange = new DateRange(command.PickupDate, command.ReturnDate);
-        var existingReservations = await _reservationRepository.GetActiveReservationsByVehicleIdAsync(
+        DateRange dateRange = new(command.PickupDate, command.ReturnDate);
+        IEnumerable<Reservation> existingReservations = await _reservationRepository.GetActiveReservationsByVehicleIdAsync(
             command.VehicleId,
             cancellationToken);
         
-        var existingReservationsList = existingReservations.ToList();
-        if (!vehicle.IsAvailableForDateRange(dateRange, existingReservationsList))
+        if (!vehicle.IsAvailableForDateRange(dateRange, existingReservations.ToList()))
         {
             _logger.LogWarning(
                 "Vehicle {VehicleId} is not available for the requested date range",
@@ -71,14 +70,15 @@ public class CreateReservationCommandHandler(
             throw new InvalidOperationException("Vehicle is not available for the requested dates");
         }
 
-        var vehicleType = await _vehicleTypeRepository.GetByIdAsync(vehicle.VehicleTypeId, cancellationToken);
+        VehicleType? vehicleType = await _vehicleTypeRepository.GetByIdAsync(vehicle.VehicleTypeId, cancellationToken);
         if (vehicleType is null)
         {
             _logger.LogWarning("Vehicle type {VehicleTypeId} not found", vehicle.VehicleTypeId);
             throw new KeyNotFoundException($"Vehicle type {vehicle.VehicleTypeId} not found");
         }
-        var totalPrice = vehicleType.BasePricePerDay * dateRange.DurationInDays;
-        var reservation = Reservation.Create(
+        
+        decimal totalPrice = vehicleType.BasePricePerDay * dateRange.DurationInDays;
+        Reservation reservation = Reservation.Create(
             command.VehicleId,
             command.PickupLocationId,
             command.ReturnLocationId,
@@ -89,7 +89,8 @@ public class CreateReservationCommandHandler(
         await _reservationRepository.AddAsync(reservation, cancellationToken);
         vehicle.Reserve(reservation.Id, dateRange);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        var result = new ReservationDto
+        
+        return new ReservationDto
         {
             Id = reservation.Id,
             VehicleId = reservation.VehicleId,
@@ -106,6 +107,5 @@ public class CreateReservationCommandHandler(
             TotalPrice = reservation.TotalPrice,
             CreatedAt = reservation.CreatedAt
         };
-        return result;
     }
 }

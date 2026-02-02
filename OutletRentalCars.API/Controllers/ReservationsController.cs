@@ -26,7 +26,7 @@ public class ReservationsController(
             request.PickupDate,
             request.ReturnDate);
 
-        var command = new CreateReservationCommand(
+        CreateReservationCommand command = new(
             request.VehicleId,
             request.PickupLocationId,
             request.ReturnLocationId,
@@ -34,7 +34,7 @@ public class ReservationsController(
             request.ReturnDate,
             request.CustomerName,
             request.CustomerEmail);
-        var reservation = await _mediator.Send(command, cancellationToken);
+        ReservationDto reservation = await _mediator.Send(command, cancellationToken);
         
         _logger.LogInformation("Reservation {ReservationId} created successfully", reservation.Id);
         
@@ -50,8 +50,8 @@ public class ReservationsController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var query = new GetReservationQuery(id);
-        var reservation = await _mediator.Send(query, cancellationToken);
+        GetReservationQuery query = new(id);
+        ReservationDto reservation = await _mediator.Send(query, cancellationToken);
         return Ok(reservation);
     }
 }
