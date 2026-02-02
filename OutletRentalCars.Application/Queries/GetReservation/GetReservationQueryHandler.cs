@@ -21,13 +21,13 @@ public class GetReservationQueryHandler(
         Reservation? reservation = await _reservationRepository.GetByIdAsync(
             query.ReservationId,
             cancellationToken);
-        
+
         if (reservation is null)
         {
             _logger.LogWarning("Reservation {ReservationId} not found", query.ReservationId);
             throw new KeyNotFoundException($"Reservation {query.ReservationId} not found");
         }
-        
+
         Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(
             reservation.VehicleId,
             cancellationToken);

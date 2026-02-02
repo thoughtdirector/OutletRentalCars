@@ -17,8 +17,8 @@ public class ReservationRepository(ApplicationDbContext context) : IReservationR
         CancellationToken cancellationToken = default)
     {
         return await _context.Reservations
-            .Where(r => r.VehicleId == vehicleId 
-                && r.Status != ReservationStatus.Cancelled 
+            .Where(r => r.VehicleId == vehicleId
+                && r.Status != ReservationStatus.Cancelled
                 && r.Status != ReservationStatus.Completed)
             .ToListAsync(cancellationToken);
     }
@@ -30,7 +30,7 @@ public class ReservationRepository(ApplicationDbContext context) : IReservationR
         return await _context.Reservations
             .Where(r => vehicleIds.Contains(r.VehicleId)
                 && r.Status != ReservationStatus.Cancelled
-                && r.DateRange.StartDate < dateRange.EndDate 
+                && r.DateRange.StartDate < dateRange.EndDate
                 && dateRange.StartDate < r.DateRange.EndDate)
             .ToListAsync(cancellationToken);
     }

@@ -1,11 +1,12 @@
 using OutletRentalCars.Application.DTOs;
 using OutletRentalCars.Domain.Entities;
-using OutletRentalCars.Domain.Enums;
 using OutletRentalCars.Domain.Interfaces;
 using OutletRentalCars.Domain.ValueObjects;
 using OutletRentalCars.Framework.CQRS;
 using Microsoft.Extensions.Logging;
+
 namespace OutletRentalCars.Application.Queries.SearchVehicles;
+
 public class SearchVehiclesQueryHandler(
     IVehicleRepository vehicleRepository,
     IReservationRepository reservationRepository,
@@ -18,6 +19,7 @@ public class SearchVehiclesQueryHandler(
     private readonly ILocationRepository _locationRepository = locationRepository;
     private readonly IVehicleTypeRepository _vehicleTypeRepository = vehicleTypeRepository;
     private readonly ILogger<SearchVehiclesQueryHandler> _logger = logger;
+
     public async Task<List<VehicleDto>> Handle(
         SearchVehiclesQuery query,
         CancellationToken cancellationToken)
@@ -30,14 +32,10 @@ public class SearchVehiclesQueryHandler(
         }
 
         DateRange dateRange = new(query.PickupDate, query.ReturnDate);
-        IEnumerable<Vehicle> vehicles = await _vehicleRepository.GetAvailableVehiclesAsync(
+        List<Vehicle> availableVehicles = (await _vehicleRepository.GetAvailableVehiclesAsync(
             query.PickupLocationId,
             pickupLocation.MarketId,
-            cancellationToken);
-
-        List<Vehicle> availableVehicles = vehicles
-            .Where(v => v.Status == VehicleStatus.Available)
-            .ToList();
+            cancellationToken)).ToList();
 
         if (availableVehicles.Count == 0)
         {
@@ -69,17 +67,17 @@ public class SearchVehiclesQueryHandler(
             .Distinct()
             .ToList();
 
-        Dictionary<Guid, Domain.Entities.VehicleType> vehicleTypes = new();
+        Dictionary<Guid, VehicleType> vehicleTypes = new();
         foreach (Guid typeId in vehicleTypeIds)
         {
-            Domain.Entities.VehicleType? type = await _vehicleTypeRepository.GetByIdAsync(typeId, cancellationToken);
+            VehicleType? type = await _vehicleTypeRepository.GetByIdAsync(typeId, cancellationToken);
             if (type is not null)
                 vehicleTypes[typeId] = type;
         }
-        
+
         return availableWithoutConflicts.Select(v =>
         {
-            Domain.Entities.VehicleType? vehicleType = vehicleTypes.GetValueOrDefault(v.VehicleTypeId);
+            VehicleType? vehicleType = vehicleTypes.GetValueOrDefault(v.VehicleTypeId);
             return new VehicleDto
             {
                 Id = v.Id,

@@ -61,7 +61,7 @@ public class CreateReservationCommandHandler(
         IEnumerable<Reservation> existingReservations = await _reservationRepository.GetActiveReservationsByVehicleIdAsync(
             command.VehicleId,
             cancellationToken);
-        
+
         if (!vehicle.IsAvailableForDateRange(dateRange, existingReservations.ToList()))
         {
             _logger.LogWarning(
@@ -76,7 +76,7 @@ public class CreateReservationCommandHandler(
             _logger.LogWarning("Vehicle type {VehicleTypeId} not found", vehicle.VehicleTypeId);
             throw new KeyNotFoundException($"Vehicle type {vehicle.VehicleTypeId} not found");
         }
-        
+
         decimal totalPrice = vehicleType.BasePricePerDay * dateRange.DurationInDays;
         Reservation reservation = Reservation.Create(
             command.VehicleId,
@@ -89,7 +89,7 @@ public class CreateReservationCommandHandler(
         await _reservationRepository.AddAsync(reservation, cancellationToken);
         vehicle.Reserve(reservation.Id, dateRange);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        
+
         return new ReservationDto
         {
             Id = reservation.Id,
