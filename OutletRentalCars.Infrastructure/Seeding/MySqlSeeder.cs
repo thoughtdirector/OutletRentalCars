@@ -1,21 +1,18 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OutletRentalCars.Domain.Entities;
-using OutletRentalCars.Domain.Enums;
-using OutletRentalCars.Domain.Interfaces;
-using OutletRentalCars.Domain.ValueObjects;
 using OutletRentalCars.Infrastructure.Persistence.MySQL;
+
 namespace OutletRentalCars.Infrastructure.Seeding;
+
 public class MySqlSeeder(
     ApplicationDbContext context,
-    ILocationRepository locationRepository,
-    IVehicleTypeRepository vehicleTypeRepository,
     ILogger<MySqlSeeder> logger) : IDataSeeder
 {
     private readonly ApplicationDbContext _context = context;
-    private readonly ILocationRepository _locationRepository = locationRepository;
-    private readonly IVehicleTypeRepository _vehicleTypeRepository = vehicleTypeRepository;
     private readonly ILogger<MySqlSeeder> _logger = logger;
+
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -31,6 +28,7 @@ public class MySqlSeeder(
             throw;
         }
     }
+
     private async Task SeedVehicles(CancellationToken cancellationToken)
     {
         int count = await _context.Vehicles.CountAsync(cancellationToken);
@@ -39,35 +37,33 @@ public class MySqlSeeder(
             _logger.LogInformation("Vehicles already exist, skipping seed");
             return;
         }
-        List<Location> locations = (await _locationRepository.GetAllAsync(cancellationToken)).ToList();
-        if (locations.Count == 0)
-        {
-            _logger.LogWarning("No locations found, cannot seed vehicles");
-            return;
-        }
-        List<VehicleType> vehicleTypes = (await _vehicleTypeRepository.GetAllAsync(cancellationToken)).ToList();
-        if (vehicleTypes.Count == 0)
-        {
-            _logger.LogWarning("No vehicle types found, cannot seed vehicles");
-            return;
-        }
-        Location firstLocation = locations[0];
-        Guid marketId = firstLocation.MarketId;
-        List<Vehicle> vehicles = [];
-        string[] licensePlates = ["ABC123", "DEF456", "GHI789", "JKL012", "MNO345", "PQR678", "STU901", "VWX234", "YZA567", "BCD890"];
-        for (int i = 0; i < licensePlates.Length && i < vehicleTypes.Count; i++)
-        {
-            VehicleType vehicleType = vehicleTypes[i % vehicleTypes.Count];
-            Location location = locations[i % locations.Count];
-            Vehicle vehicle = Vehicle.Create(
-                licensePlates[i],
-                vehicleType.Id,
-                location.Id,
-                [marketId]);
-            vehicles.Add(vehicle);
-        }
+
+        Guid marketId = SeedIds.Markets.US;
+
+        List<Vehicle> vehicles =
+        [
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle1, "ABC123", SeedIds.VehicleTypes.Economy, SeedIds.Locations.JfkAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle2, "DEF456", SeedIds.VehicleTypes.Compact, SeedIds.Locations.LaGuardiaAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle3, "GHI789", SeedIds.VehicleTypes.Intermediate, SeedIds.Locations.ManhattanDowntown, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle4, "JKL012", SeedIds.VehicleTypes.Standard, SeedIds.Locations.LaxAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle5, "MNO345", SeedIds.VehicleTypes.FullSize, SeedIds.Locations.Hollywood, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle6, "PQR678", SeedIds.VehicleTypes.Premium, SeedIds.Locations.MiamiAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle7, "STU901", SeedIds.VehicleTypes.Luxury, SeedIds.Locations.SouthBeach, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle8, "VWX234", SeedIds.VehicleTypes.Suv, SeedIds.Locations.JfkAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle9, "YZA567", SeedIds.VehicleTypes.Minivan, SeedIds.Locations.LaxAirport, marketId),
+            CreateVehicleWithId(SeedIds.Vehicles.Vehicle10, "BCD890", SeedIds.VehicleTypes.Convertible, SeedIds.Locations.MiamiAirport, marketId)
+        ];
+
         await _context.Vehicles.AddRangeAsync(vehicles, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Seeded {Count} vehicles", vehicles.Count);
+    }
+
+    private static Vehicle CreateVehicleWithId(Guid id, string licensePlate, Guid vehicleTypeId, Guid locationId, Guid marketId)
+    {
+        Vehicle vehicle = Vehicle.Create(licensePlate, vehicleTypeId, locationId, [marketId]);
+        PropertyInfo? idProperty = typeof(Vehicle).GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
+        idProperty?.SetValue(vehicle, id);
+        return vehicle;
     }
 }
