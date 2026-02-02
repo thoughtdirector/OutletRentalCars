@@ -78,7 +78,7 @@ OutletRentalCars.Framework     → Interfaces base CQRS
 
 **1. Clonar el repositorio**
 ```bash
-git clone <URL_DEL_REPOSITORIO>
+git clone https://github.com/thoughtdirector/OutletRentalCars.git
 cd OutletRentalCars
 ```
 
