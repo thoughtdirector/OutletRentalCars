@@ -1,6 +1,8 @@
 using MediatR;
 using OutletRentalCars.Domain.ValueObjects;
+
 namespace OutletRentalCars.Domain.Events;
+
 public record ReservationCreatedEvent(
     Guid EventId,
     DateTime OccurredOn,
@@ -13,6 +15,7 @@ public record ReservationCreatedEvent(
     {
     }
 }
+
 public record ReservationConfirmedEvent(
     Guid EventId,
     DateTime OccurredOn,
@@ -24,6 +27,7 @@ public record ReservationConfirmedEvent(
     {
     }
 }
+
 public record ReservationCancelledEvent(
     Guid EventId,
     DateTime OccurredOn,
@@ -33,17 +37,6 @@ public record ReservationCancelledEvent(
 {
     public ReservationCancelledEvent(Guid reservationId, Guid vehicleId, string reason)
         : this(Guid.NewGuid(), DateTime.UtcNow, reservationId, vehicleId, reason)
-    {
-    }
-}
-public record ReservationCompletedEvent(
-    Guid EventId,
-    DateTime OccurredOn,
-    Guid ReservationId,
-    Guid VehicleId) : INotification
-{
-    public ReservationCompletedEvent(Guid reservationId, Guid vehicleId)
-        : this(Guid.NewGuid(), DateTime.UtcNow, reservationId, vehicleId)
     {
     }
 }
