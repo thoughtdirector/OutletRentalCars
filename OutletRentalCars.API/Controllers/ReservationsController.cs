@@ -6,21 +6,26 @@ using OutletRentalCars.Application.Queries.GetReservation;
 namespace OutletRentalCars.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-public class ReservationsController : ControllerBase
+public class ReservationsController(
+    IMediator mediator,
+    ILogger<ReservationsController> logger) : ControllerBase
 {
-    private readonly IMediator _mediator;
-    private readonly ILogger<ReservationsController> _logger;
-    public ReservationsController(IMediator mediator, ILogger<ReservationsController> logger)
-    {
-        _mediator = mediator;
-        _logger = logger;
-    }
+    private readonly IMediator _mediator = mediator;
+    private readonly ILogger<ReservationsController> _logger = logger;
     [HttpPost]
     [ProducesResponseType(typeof(ReservationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> CreateReservation([FromBody] CreateReservationRequest request)
+    public async Task<IActionResult> CreateReservation(
+        [FromBody] CreateReservationRequest request,
+        CancellationToken cancellationToken)
     {
+        _logger.LogInformation(
+            "Creating reservation for vehicle {VehicleId} from {PickupDate} to {ReturnDate}",
+            request.VehicleId,
+            request.PickupDate,
+            request.ReturnDate);
+
         var command = new CreateReservationCommand(
             request.VehicleId,
             request.PickupLocationId,
@@ -29,7 +34,10 @@ public class ReservationsController : ControllerBase
             request.ReturnDate,
             request.CustomerName,
             request.CustomerEmail);
-        var reservation = await _mediator.Send(command);
+        var reservation = await _mediator.Send(command, cancellationToken);
+        
+        _logger.LogInformation("Reservation {ReservationId} created successfully", reservation.Id);
+        
         return CreatedAtAction(
             nameof(GetReservation),
             new { id = reservation.Id },
@@ -38,10 +46,12 @@ public class ReservationsController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ReservationDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetReservation(Guid id)
+    public async Task<IActionResult> GetReservation(
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetReservationQuery(id);
-        var reservation = await _mediator.Send(query);
+        var reservation = await _mediator.Send(query, cancellationToken);
         return Ok(reservation);
     }
 }

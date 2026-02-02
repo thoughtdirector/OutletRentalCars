@@ -1,21 +1,18 @@
 using OutletRentalCars.Application.DTOs;
 using OutletRentalCars.Domain.Interfaces;
 using OutletRentalCars.Framework.CQRS;
+using Microsoft.Extensions.Logging;
 namespace OutletRentalCars.Application.Queries.GetReservation;
-public class GetReservationQueryHandler : IQueryHandler<GetReservationQuery, ReservationDto>
+public class GetReservationQueryHandler(
+    IReservationRepository reservationRepository,
+    IVehicleRepository vehicleRepository,
+    ILocationRepository locationRepository,
+    ILogger<GetReservationQueryHandler> logger) : IQueryHandler<GetReservationQuery, ReservationDto>
 {
-    private readonly IReservationRepository _reservationRepository;
-    private readonly IVehicleRepository _vehicleRepository;
-    private readonly ILocationRepository _locationRepository;
-    public GetReservationQueryHandler(
-        IReservationRepository reservationRepository,
-        IVehicleRepository vehicleRepository,
-        ILocationRepository locationRepository)
-    {
-        _reservationRepository = reservationRepository;
-        _vehicleRepository = vehicleRepository;
-        _locationRepository = locationRepository;
-    }
+    private readonly IReservationRepository _reservationRepository = reservationRepository;
+    private readonly IVehicleRepository _vehicleRepository = vehicleRepository;
+    private readonly ILocationRepository _locationRepository = locationRepository;
+    private readonly ILogger<GetReservationQueryHandler> _logger = logger;
     public async Task<ReservationDto> Handle(
         GetReservationQuery query,
         CancellationToken cancellationToken)
@@ -23,8 +20,12 @@ public class GetReservationQueryHandler : IQueryHandler<GetReservationQuery, Res
         var reservation = await _reservationRepository.GetByIdAsync(
             query.ReservationId,
             cancellationToken);
-        if (reservation == null)
+        
+        if (reservation is null)
+        {
+            _logger.LogWarning("Reservation {ReservationId} not found", query.ReservationId);
             throw new KeyNotFoundException($"Reservation {query.ReservationId} not found");
+        }
         var vehicle = await _vehicleRepository.GetByIdAsync(
             reservation.VehicleId,
             cancellationToken);

@@ -4,13 +4,9 @@ using OutletRentalCars.Domain.Enums;
 using OutletRentalCars.Domain.Interfaces;
 using OutletRentalCars.Domain.ValueObjects;
 namespace OutletRentalCars.Infrastructure.Persistence.MySQL.Repositories;
-public class ReservationRepository : IReservationRepository
+public class ReservationRepository(ApplicationDbContext context) : IReservationRepository
 {
-    private readonly ApplicationDbContext _context;
-    public ReservationRepository(ApplicationDbContext context)
-    {
-        _context = context;
-    }
+    private readonly ApplicationDbContext _context = context;
     public async Task<Reservation?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Reservations
@@ -21,8 +17,9 @@ public class ReservationRepository : IReservationRepository
         CancellationToken cancellationToken = default)
     {
         return await _context.Reservations
-            .Where(r => r.VehicleId == vehicleId)
-            .Where(r => r.Status != ReservationStatus.Cancelled && r.Status != ReservationStatus.Completed)
+            .Where(r => r.VehicleId == vehicleId 
+                && r.Status != ReservationStatus.Cancelled 
+                && r.Status != ReservationStatus.Completed)
             .ToListAsync(cancellationToken);
     }
     public async Task<IEnumerable<Reservation>> GetConflictingReservationsAsync(
@@ -31,9 +28,10 @@ public class ReservationRepository : IReservationRepository
         CancellationToken cancellationToken = default)
     {
         return await _context.Reservations
-            .Where(r => vehicleIds.Contains(r.VehicleId))
-            .Where(r => r.Status != ReservationStatus.Cancelled)
-            .Where(r => r.DateRange.StartDate < dateRange.EndDate && dateRange.StartDate < r.DateRange.EndDate)
+            .Where(r => vehicleIds.Contains(r.VehicleId)
+                && r.Status != ReservationStatus.Cancelled
+                && r.DateRange.StartDate < dateRange.EndDate 
+                && dateRange.StartDate < r.DateRange.EndDate)
             .ToListAsync(cancellationToken);
     }
     public async Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default)

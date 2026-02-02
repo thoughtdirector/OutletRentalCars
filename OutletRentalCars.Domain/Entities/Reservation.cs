@@ -5,7 +5,7 @@ using OutletRentalCars.Domain.ValueObjects;
 namespace OutletRentalCars.Domain.Entities;
 public class Reservation
 {
-    private readonly List<object> _domainEvents = new();
+    private readonly List<object> _domainEvents = [];
     public Guid Id { get; private set; }
     public Guid VehicleId { get; private set; }
     public Guid PickupLocationId { get; private set; }

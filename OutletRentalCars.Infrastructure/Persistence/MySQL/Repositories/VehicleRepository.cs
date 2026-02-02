@@ -3,13 +3,9 @@ using OutletRentalCars.Domain.Entities;
 using OutletRentalCars.Domain.Enums;
 using OutletRentalCars.Domain.Interfaces;
 namespace OutletRentalCars.Infrastructure.Persistence.MySQL.Repositories;
-public class VehicleRepository : IVehicleRepository
+public class VehicleRepository(ApplicationDbContext context) : IVehicleRepository
 {
-    private readonly ApplicationDbContext _context;
-    public VehicleRepository(ApplicationDbContext context)
-    {
-        _context = context;
-    }
+    private readonly ApplicationDbContext _context = context;
     public async Task<Vehicle?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Vehicles
@@ -21,9 +17,9 @@ public class VehicleRepository : IVehicleRepository
         CancellationToken cancellationToken = default)
     {
         return await _context.Vehicles
-            .Where(v => v.CurrentLocationId == locationId)
-            .Where(v => v.Status == VehicleStatus.Available)
-            .Where(v => v.EnabledMarketIds.Contains(marketId))
+            .Where(v => v.CurrentLocationId == locationId
+                && v.Status == VehicleStatus.Available
+                && v.EnabledMarketIds.Contains(marketId))
             .ToListAsync(cancellationToken);
     }
     public async Task<IEnumerable<Vehicle>> GetByStatusAsync(

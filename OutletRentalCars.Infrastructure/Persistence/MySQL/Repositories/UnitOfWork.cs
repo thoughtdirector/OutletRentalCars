@@ -1,23 +1,16 @@
 using MediatR;
 using OutletRentalCars.Domain.Interfaces;
 namespace OutletRentalCars.Infrastructure.Persistence.MySQL.Repositories;
-public class UnitOfWork : IUnitOfWork
+public class UnitOfWork(
+    ApplicationDbContext context,
+    IPublisher publisher,
+    IVehicleRepository vehicleRepository,
+    IReservationRepository reservationRepository) : IUnitOfWork
 {
-    private readonly ApplicationDbContext _context;
-    private readonly IPublisher _publisher;
-    public IVehicleRepository Vehicles { get; }
-    public IReservationRepository Reservations { get; }
-    public UnitOfWork(
-        ApplicationDbContext context,
-        IPublisher publisher,
-        IVehicleRepository vehicleRepository,
-        IReservationRepository reservationRepository)
-    {
-        _context = context;
-        _publisher = publisher;
-        Vehicles = vehicleRepository;
-        Reservations = reservationRepository;
-    }
+    private readonly ApplicationDbContext _context = context;
+    private readonly IPublisher _publisher = publisher;
+    public IVehicleRepository Vehicles { get; } = vehicleRepository;
+    public IReservationRepository Reservations { get; } = reservationRepository;
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var domainEntities = _context.ChangeTracker

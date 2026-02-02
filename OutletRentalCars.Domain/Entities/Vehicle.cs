@@ -5,7 +5,7 @@ using OutletRentalCars.Domain.ValueObjects;
 namespace OutletRentalCars.Domain.Entities;
 public class Vehicle
 {
-    private readonly List<object> _domainEvents = new();
+    private readonly List<object> _domainEvents = [];
     public Guid Id { get; private set; }
     public string LicensePlate { get; private set; } = string.Empty;
     public Guid VehicleTypeId { get; private set; }
@@ -13,7 +13,7 @@ public class Vehicle
     public VehicleStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
-    private readonly List<Guid> _enabledMarketIds = new();
+    private readonly List<Guid> _enabledMarketIds = [];
     public IReadOnlyCollection<Guid> EnabledMarketIds => _enabledMarketIds.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
     private Vehicle() { }
@@ -30,7 +30,7 @@ public class Vehicle
         Status = VehicleStatus.Available;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
-        _enabledMarketIds = enabledMarketIds ?? new List<Guid>();
+        _enabledMarketIds = enabledMarketIds ?? [];
     }
     public static Vehicle Create(
         string licensePlate,
