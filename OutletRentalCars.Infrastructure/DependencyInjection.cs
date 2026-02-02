@@ -9,6 +9,7 @@ using OutletRentalCars.Infrastructure.Persistence.MongoDB;
 using OutletRentalCars.Infrastructure.Persistence.MongoDB.Configurations;
 using OutletRentalCars.Infrastructure.Persistence.MySQL;
 using OutletRentalCars.Infrastructure.Persistence.MySQL.Repositories;
+using OutletRentalCars.Infrastructure.Seeding;
 namespace OutletRentalCars.Infrastructure;
 public static class DependencyInjection
 {
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddMongoDb(configuration);
         services.AddRabbitMq(configuration);
         services.AddRepositories();
+        services.AddSeeders();
         return services;
     }
     private static IServiceCollection AddMySQL(
@@ -83,6 +85,12 @@ public static class DependencyInjection
         services.AddScoped<IMarketRepository, Persistence.MongoDB.Repositories.MarketRepository>();
         services.AddScoped<ILocationRepository, Persistence.MongoDB.Repositories.LocationRepository>();
         services.AddScoped<IVehicleTypeRepository, Persistence.MongoDB.Repositories.VehicleTypeRepository>();
+        return services;
+    }
+    private static IServiceCollection AddSeeders(this IServiceCollection services)
+    {
+        services.AddScoped<MongoDbSeeder>();
+        services.AddScoped<MySqlSeeder>();
         return services;
     }
 }
